@@ -34,5 +34,12 @@ Para publicarla, activa GitHub Pages en *Settings → Pages → Deploy from a br
 - `assets/js/splash.js`: animación de entrada (canvas 2D)
 - `assets/js/film.js`: bombo 3D y película controlada por el scroll (Three.js)
 - `assets/js/ring.js`: carrusel 3D de décimos con la línea luminosa (Three.js)
+- `assets/js/decimo.js`: dibujo del décimo decorativo (canvas) usado en la escena, el carrusel y la lista
 - `assets/js/app.js`: interfaz, cuentas, datos en vivo y coreografía del scroll
 - `data/navidad-2025.json`: resultados de 2025 para el ensayo
+
+## Créditos de imágenes
+
+- *Adoración de los pastores*, Bartolomé Esteban Murillo (dominio público, Wikimedia Commons / Museo del Prado).
+- HDRI `christmas_photo_studio_04` y texturas `marble_01`, `white_maple_veneer`, `velour_velvet` de [Poly Haven](https://polyhaven.com) (CC0).
+- Los décimos son reproducciones decorativas sin valor; no se usan logotipos oficiales. Comprobador no oficial.

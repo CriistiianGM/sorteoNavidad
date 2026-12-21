@@ -3,6 +3,8 @@
 // y unas etiquetas 3D salen disparadas como radios desde el remolino de bolas.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { decimoCanvas, dorsoCanvas, paperBump, ready as decimoReady } from './decimo.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -48,6 +50,14 @@ export function createFilm(canvas, { reduced = false } = {}) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 1.1;
+  // Iluminación fotográfica real: HDRI de un estudio navideño (Poly Haven, CC0)
+  new RGBELoader().load('assets/tex/christmas_photo_studio_04_1k.hdr', hdr => {
+    hdr.mapping = THREE.EquirectangularReflectionMapping;
+    scene.environment = pmrem.fromEquirectangular(hdr).texture; scene.environmentIntensity = .95;
+    scene.environmentRotation = new THREE.Euler(0, 2.2, 0); hdr.dispose();
+  });
+  const TL = new THREE.TextureLoader();
+  const tex = (name, rep = 1, srgb = false) => { const t = TL.load('assets/tex/' + name + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
   const camera = new THREE.PerspectiveCamera(32, 1, 0.03, 100);
   const key = new THREE.DirectionalLight(0xfff3e4, 2.2);
@@ -56,16 +66,19 @@ export function createFilm(canvas, { reduced = false } = {}) {
   scene.add(key);
   scene.add(new THREE.HemisphereLight(0xfff6ea, 0xc8b8a9, 0.9));
 
-  const gold = new THREE.MeshStandardMaterial({ color: 0xe4b24f, metalness: 1, roughness: 0.22 });
-  const goldDark = new THREE.MeshStandardMaterial({ color: 0xb98a35, metalness: 1, roughness: 0.3 });
-  const boj = new THREE.MeshStandardMaterial({ color: 0xf4e7cc, roughness: 0.42 });
-  const stone = new THREE.MeshStandardMaterial({ color: 0xe0d3c3, roughness: 0.85 });
+  // Latón pulido, bolas de madera clara (boj) y losa de mármol, con texturas fotográficas
+  const gold = new THREE.MeshPhysicalMaterial({ color: 0xe0ac4a, metalness: 1, roughness: 0.16, clearcoat: .4, clearcoatRoughness: .2 });
+  const goldDark = new THREE.MeshPhysicalMaterial({ color: 0xb9883a, metalness: 1, roughness: 0.26 });
+  const boj = new THREE.MeshStandardMaterial({ map: tex('white_maple_veneer_diff', .5, true), normalMap: tex('white_maple_veneer_nor', .5), roughnessMap: tex('white_maple_veneer_rough', .5), color: 0xfff1da, roughness: .9 });
+  boj.normalScale.set(.6, .6);
+  const stone = new THREE.MeshStandardMaterial({ map: tex('marble_01_diff', 1.2, true), normalMap: tex('marble_01_nor', 1.2), roughnessMap: tex('marble_01_rough', 1.2), color: 0xfaf3ea });
+  const velvet = new THREE.MeshStandardMaterial({ map: tex('velour_velvet_diff', 2, true), normalMap: tex('velour_velvet_nor', 2), color: 0xb0303f, roughness: .95, side: THREE.DoubleSide });
 
   const R = 1.55;
   const world = new THREE.Group(); scene.add(world);
   const cage = new THREE.Group(); world.add(cage);
-  const ringGeo = new THREE.TorusGeometry(R, 0.022, 8, 140);
-  for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(ringGeo, gold); m.rotation.x = i / 12 * Math.PI; m.castShadow = true; cage.add(m); }
+  const ringGeo = new THREE.TorusGeometry(R, 0.024, 12, 160);
+  for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(ringGeo, gold); m.rotation.x = i / 14 * Math.PI; m.castShadow = true; cage.add(m); }
   for (const f of [-0.75, -0.4, 0, 0.4, 0.75]) {
     const m = new THREE.Mesh(new THREE.TorusGeometry(R * Math.cos(Math.asin(f)), f === 0 ? 0.045 : 0.02, 8, 120), f === 0 ? goldDark : gold);
     m.rotation.y = Math.PI / 2; m.position.x = R * f; m.castShadow = true; cage.add(m);
@@ -77,8 +90,46 @@ export function createFilm(canvas, { reduced = false } = {}) {
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), gold); knob.position.set(s * (R + 0.42), 0, 0); world.add(knob);
   }
   const slab = new THREE.Mesh(new THREE.BoxGeometry(R * 2 + 2.2, 0.22, 3.4), stone); slab.position.y = -2.42; slab.receiveShadow = true; slab.castShadow = true; world.add(slab);
-  const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 0.14, 48, 1, true), gold); tray.position.set(0, -2.24, 0.95); world.add(tray);
-  const trayB = new THREE.Mesh(new THREE.CircleGeometry(0.48, 48), goldDark); trayB.rotation.x = -Math.PI / 2; trayB.position.set(0, -2.3, 0.95); world.add(trayB);
+  const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.48, 0.14, 64, 1, true), gold); tray.position.set(0, -2.24, 0.95); world.add(tray);
+  const trayRim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.022, 12, 64), gold); trayRim.rotation.x = Math.PI / 2; trayRim.position.set(0, -2.17, 0.95); world.add(trayRim);
+  const trayB = new THREE.Mesh(new THREE.CircleGeometry(0.48, 48), velvet); trayB.rotation.x = -Math.PI / 2; trayB.position.set(0, -2.29, 0.95); trayB.receiveShadow = true; world.add(trayB);
+  // Tubo de salida de las bolas, de cristal
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.7, 32, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .05, transmission: .9, thickness: .05, transparent: true, opacity: .5 }));
+  tube.position.set(0, -R - .2, .45); tube.rotation.x = .5; world.add(tube);
+
+  // Décimos sobre la losa
+  const bump = new THREE.CanvasTexture(paperBump());
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  const dorso = new THREE.CanvasTexture(dorsoCanvas()); dorso.colorSpace = THREE.SRGBColorSpace;
+  function paperGeo(w, h, curl) {
+    const g = new THREE.PlaneGeometry(w, h, 32, 8), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const u = p.getX(i) / (w / 2), v = p.getY(i) / (h / 2); p.setZ(i, curl * (u * u) + .012 * Math.sin(v * 3 + u * 2)); }
+    g.computeVertexNormals(); return g;
+  }
+  const DEC = [
+    { pos: [1.55, -2.302, 1.1], rz: -.32, curl: .03 },
+    { pos: [1.95, -2.296, .72], rz: -.08, curl: .025 },
+    { pos: [-1.7, -2.302, 1.15], rz: .42, curl: .035 },
+  ];
+  const decs = DEC.map(c => {
+    const front = new THREE.MeshStandardMaterial({ roughness: .82, bumpMap: bump, bumpScale: .6, color: 0xffffff });
+    const back = new THREE.MeshStandardMaterial({ map: dorso, roughness: .85, side: THREE.BackSide });
+    const geo = paperGeo(1.0, .5, c.curl);
+    const g = new THREE.Group();
+    const m1 = new THREE.Mesh(geo, front), m2 = new THREE.Mesh(geo, back);
+    m1.receiveShadow = m1.castShadow = true;
+    g.add(m1, m2); g.rotation.set(-Math.PI / 2, 0, c.rz); g.position.set(...c.pos); world.add(g);
+    return { front };
+  });
+  let decKey = '';
+  function setDecimos(list) {
+    const key = JSON.stringify(list.slice(0, 3)); if (key === decKey) return; decKey = key;
+    decimoReady.then(() => decs.forEach((d, i) => {
+      const it = list[i % Math.max(1, list.length)] || { num: '00000', state: 'wait' };
+      const t = new THREE.CanvasTexture(decimoCanvas(it, 1536)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      d.front.map?.dispose(); d.front.map = t; d.front.needsUpdate = true;
+    }));
+  }
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.18 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -2.53; floor.receiveShadow = true; scene.add(floor);
 
   // Bolas
@@ -305,5 +356,5 @@ export function createFilm(canvas, { reduced = false } = {}) {
   const tmpObj = new THREE.Object3D();
   function setRunning(v) { if (v === running) return; running = v; if (v) { last = performance.now(); requestAnimationFrame(frame); } }
 
-  return { setState, startPour, setBigBall, setTagTexts, drop, resize, setRunning, get vortexShift() { return vortexShift; } };
+  return { setState, startPour, setBigBall, setTagTexts, setDecimos, drop, resize, setRunning, get vortexShift() { return vortexShift; } };
 }

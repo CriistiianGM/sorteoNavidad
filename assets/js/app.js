@@ -1,6 +1,7 @@
 import * as E from './engine.js';
 import { fetchLive, loadRehearsal, rehearsalSnap } from './data.js';
 import { runSplash } from './splash.js';
+import { drawDecimo, ready as decimoReady } from './decimo.js';
 
 {
 const $ = id => document.getElementById(id);
@@ -43,6 +44,7 @@ Promise.all([import('./film.js'), import('./ring.js')]).then(([F, Rg]) => {
   });
   ring.setItems(ringItems(), false);
   updateFilmTexts();
+  film.setDecimos(ringItems());
   if (entered) startIntro();
   onScroll();
 }).catch(err => { console.warn('3D no disponible', err); document.documentElement.classList.add('no3d'); });
@@ -265,10 +267,10 @@ const amtTxt = a => E.eur(a, a % 1 ? 2 : 0) + (a === 20 ? ' · 1 décimo' : a % 
 
 function ringItems() {
   const ts = acct().tickets;
-  if (!ts.length) return [{ id: 'empty', key: 'empty', state: 'empty', num: 'Tu número', sub: 'Apunta tus décimos y los comprobamos solos', stateText: 'AÑADE TU PRIMER NÚMERO', prize: '', notes: '', label: '' }];
+  if (!ts.length) return [{ id: 'empty', key: 'empty', state: 'empty', num: '?????', amount: '20 €', sub: 'Apunta tus décimos y los comprobamos solos', stateText: 'AÑADE TU PRIMER NÚMERO', prize: '', notes: '', label: '' }];
   return ts.map(t => {
     const r = resultFor(t), prize = r.state === 'win' ? E.eur(r.gross, r.gross % 1 ? 2 : 0) : '';
-    const it = { id: t.id, num: E.pad(t.n), sub: amtTxt(t.amount), label: t.label, state: r.state, stateText: STATE_TXT[r.state].toUpperCase(), prize,
+    const it = { id: t.id, num: E.pad(t.n), amount: E.eur(t.amount, t.amount % 1 ? 2 : 0), sub: amtTxt(t.amount), label: t.label, state: r.state, stateText: STATE_TXT[r.state].toUpperCase(), prize,
       notes: `${E.fmtNum(t.n)} · ${E.eur(t.amount, t.amount % 1 ? 2 : 0)} / ${STATE_TXT[r.state]}${prize ? ' · ' + prize : ''}` };
     it.key = [it.num, it.sub, it.label, it.state, it.prize].join('|');
     return it;
@@ -303,7 +305,7 @@ function renderTickets() {
   if (sortBy === 'new') rows.sort((x, y) => y.i - x.i);
   $('tickets').innerHTML = rows.length ? rows.map(({ t, r }) => `
     <li class="tk ${r.state}" data-id="${t.id}">
-      <span class="tk-num">${E.pad(t.n)}</span>
+      <canvas class="tk-dec" width="560" height="280" aria-label="Décimo ${E.pad(t.n)}"></canvas>
       <div class="tk-info"><strong>${amtTxt(t.amount)}</strong>${t.label ? `<span>${esc(t.label)}</span>` : ''}
         ${r.parts.length ? `<ul class="tk-parts">${r.parts.map(p => `<li>${esc(p.label)} · ${E.eur(p.amount)}</li>`).join('')}</ul>` : ''}</div>
       <div class="tk-prize"><span class="tk-state">${STATE_TXT[r.state]}</span>${r.state === 'win' ? `<b>${E.eur(r.gross, r.gross % 1 ? 2 : 0)}</b>` : ''}</div>
@@ -323,9 +325,26 @@ function renderTickets() {
   $('ringSum').innerHTML = rows.length
     ? `<b>${tot.gross > 0 ? `Llevas ${esc(E.eur(tot.gross, tot.gross % 1 ? 2 : 0))}` : `${rows.length} ${rows.length === 1 ? 'número' : 'números'} en juego`}</b>${esc(E.eur(tot.played, tot.played % 1 ? 2 : 0))} jugados · ${tot.hits} premiado${tot.hits === 1 ? '' : 's'}`
     : '<b>Tu bombo está vacío</b>Apunta tus décimos y participaciones.';
-  ring?.setItems(ringItems());
+  const ri = ringItems();
+  ring?.setItems(ri);
+  film?.setDecimos(ri);
+  paintThumbs(rows);
   checkWins(rows);
 }
+// Miniaturas de décimo (con caché por contenido)
+const thumbCache = new Map();
+function paintThumbs(rows) {
+  for (const { t, r } of rows) {
+    const cv = document.querySelector(`.tk[data-id="${t.id}"] .tk-dec`); if (!cv) continue;
+    const d = { id: t.id, num: E.pad(t.n), label: t.label, amount: E.eur(t.amount, t.amount % 1 ? 2 : 0), state: r.state === 'pending' ? 'wait' : r.state, prize: r.state === 'win' ? E.eur(r.gross, r.gross % 1 ? 2 : 0) : '' };
+    const key = JSON.stringify(d);
+    let src = thumbCache.get(key);
+    if (!src) { src = document.createElement('canvas'); src.width = 560; src.height = 280; drawDecimo(src, d); thumbCache.set(key, src); if (thumbCache.size > 300) thumbCache.delete(thumbCache.keys().next().value); }
+    cv.getContext('2d').drawImage(src, 0, 0);
+  }
+}
+decimoReady.then(() => { thumbCache.clear(); renderTickets(); });
+
 function primeWins() { prevWin = new Map(acct().tickets.map(t => [t.id, resultFor(t).total])); }
 function checkWins(rows) {
   const won = [];

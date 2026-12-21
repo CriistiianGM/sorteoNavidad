@@ -1,6 +1,8 @@
 // Sección 2: carrusel 3D en anillo con tus décimos. Una línea luminosa rodea el del centro.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { decimoCanvas, drawDecimo, dorsoCanvas, paperBump, ready as decimoReady } from './decimo.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -9,7 +11,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const eout = x => 1 - (1 - x) ** 3;
 const eio = x => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
 const STEP = Math.PI / 3;
-const CW = 540, CH = 300, BASE = -266;
+const CW = 580, CH = 290, BASE = -266;
 
 const ARCS = {
   desk: { L: 'M394,352 Q484,288 612,278', R: 'M892,306 Q1012,310 1106,398' },
@@ -30,6 +32,7 @@ export function createRing(section, { reduced = false, onCta, onOpen, onLanding 
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
   scene.environmentIntensity = .9;
+  new RGBELoader().load('assets/tex/christmas_photo_studio_04_1k.hdr', hdr => { hdr.mapping = THREE.EquirectangularReflectionMapping; scene.environment = pmrem.fromEquirectangular(hdr).texture; scene.environmentIntensity = .8; hdr.dispose(); kick(); });
   const keyL = new THREE.DirectionalLight(0xfff3e4, 1.6); keyL.position.set(-300, 600, 700); scene.add(keyL);
   const camera = new THREE.PerspectiveCamera(24, 1, 10, 20000);
   const group = new THREE.Group(); scene.add(group);
@@ -39,47 +42,20 @@ export function createRing(section, { reduced = false, onCta, onOpen, onLanding 
   { const x = shC.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(47,34,25,.35)'); g.addColorStop(1, 'rgba(47,34,25,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
   const shTex = new THREE.CanvasTexture(shC);
 
-  // Geometría del décimo: placa redondeada fina
-  const shape = new THREE.Shape(); const r = 22, w2 = CW / 2, h2 = CH / 2;
-  shape.moveTo(-w2 + r, -h2); shape.lineTo(w2 - r, -h2); shape.quadraticCurveTo(w2, -h2, w2, -h2 + r); shape.lineTo(w2, h2 - r); shape.quadraticCurveTo(w2, h2, w2 - r, h2);
-  shape.lineTo(-w2 + r, h2); shape.quadraticCurveTo(-w2, h2, -w2, h2 - r); shape.lineTo(-w2, -h2 + r); shape.quadraticCurveTo(-w2, -h2, -w2 + r, -h2);
-  const bodyGeo = new THREE.ExtrudeGeometry(shape, { depth: 10, bevelEnabled: true, bevelThickness: 2, bevelSize: 2, bevelSegments: 2 }); bodyGeo.translate(0, 0, -5);
-  const faceGeo = new THREE.ShapeGeometry(shape); {
-    const uv = faceGeo.attributes.uv, p = faceGeo.attributes.position;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + w2) / CW, (p.getY(i) + h2) / CH);
+  // Décimo de papel: plano con una ligera curvatura, cara impresa y dorso
+  function paperGeo() {
+    const g = new THREE.PlaneGeometry(CW, CH, 40, 10), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const u = p.getX(i) / (CW / 2), v = p.getY(i) / (CH / 2); p.setZ(i, -14 * u * u + 3 * Math.sin(v * 2.4 + u * 1.7)); }
+    g.computeVertexNormals(); return g;
   }
-
-  const STYLE = {
-    win: { paper: '#F3D58C', paper2: '#E2B04E', ink: '#2F2219', band: '#A3122A', bandInk: '#FBF2DE' },
-    wait: { paper: '#F7F1E8', paper2: '#E9DFD2', ink: '#2F2219', band: '#2F2219', bandInk: '#F2ECE4' },
-    pending: { paper: '#F7F1E8', paper2: '#E9DFD2', ink: '#2F2219', band: '#8B5E3C', bandInk: '#F2ECE4' },
-    none: { paper: '#E3D8CA', paper2: '#CDBFAF', ink: '#5A4A3E', band: '#9C8A7A', bandInk: '#F2ECE4' },
-    empty: { paper: '#F7F1E8', paper2: '#E9DFD2', ink: '#8B5E3C', band: '#C9A27E', bandInk: '#2F2219' },
-  };
+  const faceGeo = paperGeo();
+  const bump = new THREE.CanvasTexture(paperBump()); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(3, 1.5);
+  const dorso = new THREE.CanvasTexture(dorsoCanvas()); dorso.colorSpace = THREE.SRGBColorSpace;
   function faceTexture(it) {
-    const c = document.createElement('canvas'); c.width = 1080; c.height = 600; const x = c.getContext('2d');
-    const s = STYLE[it.state] || STYLE.wait;
-    const g = x.createLinearGradient(0, 0, 1080, 600); g.addColorStop(0, s.paper); g.addColorStop(1, s.paper2);
-    x.fillStyle = g; x.fillRect(0, 0, 1080, 600);
-    // guilloché suave
-    x.strokeStyle = 'rgba(47,34,25,.06)'; x.lineWidth = 2;
-    for (let i = 0; i < 26; i++) { x.beginPath(); x.ellipse(820, 300, 60 + i * 16, 30 + i * 9, .3, 0, Math.PI * 2); x.stroke(); }
-    // perforado
-    x.fillStyle = 'rgba(47,34,25,.18)'; for (let y = 30; y < 600; y += 28) { x.beginPath(); x.arc(46, y, 5, 0, Math.PI * 2); x.fill(); }
-    x.strokeStyle = s.ink; x.globalAlpha = .35; x.lineWidth = 3; x.strokeRect(84, 30, 966, 540); x.globalAlpha = 1;
-    x.fillStyle = s.ink; x.textBaseline = 'alphabetic';
-    x.font = '700 30px Manrope, sans-serif'; try { x.letterSpacing = '4px'; } catch {}
-    x.fillText('SORTEO DE NAVIDAD · 22·12·2026', 120, 92);
-    try { x.letterSpacing = '0px'; } catch {}
-    x.textAlign = 'right'; x.font = '800 30px Fraunces, Georgia, serif'; x.fillText(it.label ? it.label.slice(0, 22) : 'El Bombo', 1010, 92); x.textAlign = 'left';
-    x.font = `800 ${it.state === 'empty' ? 120 : 250}px Fraunces, Georgia, serif`;
-    x.fillText(it.num, 112, it.state === 'empty' ? 300 : 342, 880);
-    x.font = '600 36px Manrope, sans-serif'; x.fillText(it.sub || '', 122, 412, 860);
-    // banda de estado
-    x.fillStyle = s.band; x.beginPath(); x.roundRect(120, 448, 890, 92, 14); x.fill();
-    x.fillStyle = s.bandInk; x.font = '800 40px Manrope, sans-serif'; x.fillText(it.stateText, 152, 508, 560);
-    if (it.prize) { x.textAlign = 'right'; x.font = '800 54px Fraunces, Georgia, serif'; x.fillText(it.prize, 980, 512, 340); x.textAlign = 'left'; }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+    const c = decimoCanvas(it, 2048);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    decimoReady.then(() => { drawDecimo(c, it); t.needsUpdate = true; kick(); });
+    return t;
   }
 
   let items = [], nodes = [];
@@ -87,10 +63,9 @@ export function createRing(section, { reduced = false, onCta, onOpen, onLanding 
     for (const n of nodes) { group.remove(n.obj); n.face.material.map.dispose(); n.face.material.dispose(); n.body.material.dispose(); n.shadow.material.dispose(); }
     nodes = list.map(it => {
       const obj = new THREE.Group();
-      const card = new THREE.Group(); card.position.y = BASE + CH / 2 + 14; card.rotation.x = -.06; obj.add(card);
-      const body = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial({ color: new THREE.Color(STYLE[it.state]?.paper2 || '#E9DFD2').multiplyScalar(.95), roughness: .78, transparent: true }));
-      const face = new THREE.Mesh(faceGeo, new THREE.MeshStandardMaterial({ map: faceTexture(it), roughness: .7, transparent: true }));
-      face.position.z = 7.5;
+      const card = new THREE.Group(); card.position.y = BASE + CH / 2 + 30; card.rotation.x = -.1; obj.add(card);
+      const body = new THREE.Mesh(faceGeo, new THREE.MeshStandardMaterial({ map: dorso, roughness: .85, side: THREE.BackSide, transparent: true }));
+      const face = new THREE.Mesh(faceGeo, new THREE.MeshStandardMaterial({ map: faceTexture(it), roughness: .78, bumpMap: bump, bumpScale: 1.2, transparent: true }));
       card.add(body, face);
       const shadow = new THREE.Mesh(new THREE.PlaneGeometry(CW * 1.25, 160), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false }));
       shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, BASE - 2, 0); obj.add(shadow);
@@ -101,7 +76,7 @@ export function createRing(section, { reduced = false, onCta, onOpen, onLanding 
   function setItems(list, keepActive = true) {
     const sameShape = list.length === items.length && list.every((it, i) => it.id === items[i].id);
     if (sameShape) {
-      list.forEach((it, i) => { if (it.key !== nodes[i].key) { const old = nodes[i].face.material.map; nodes[i].face.material.map = faceTexture(it); nodes[i].face.material.needsUpdate = true; old.dispose(); nodes[i].key = it.key; nodes[i].body.material.color.set(STYLE[it.state]?.paper2 || '#E9DFD2').multiplyScalar(.95); } });
+      list.forEach((it, i) => { if (it.key !== nodes[i].key) { const old = nodes[i].face.material.map; nodes[i].face.material.map = faceTexture(it); nodes[i].face.material.needsUpdate = true; old.dispose(); nodes[i].key = it.key; } });
       items = list; renderLabels(); renderPager(); return;
     }
     items = list; build(list);
