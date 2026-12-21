@@ -4,7 +4,8 @@ Comprobador **no oficial** del Sorteo Extraordinario de Navidad del **22 de dici
 
 - Apunta tus décimos y participaciones (número, importe que juegas, de dónde viene) en una o varias cuentas.
 - Durante el sorteo la página consulta la lista de premios cada 30 segundos y comprueba todos tus números a la vez: Gordo, segundo, tercero, cuartos, quintos, pedrea, aproximaciones, centenas, dos últimas cifras y reintegro.
-- Muestra el porcentaje del sorteo cantado (sobre las 1.807 bolas de premio), un bombo 3D en tiempo real que suelta una bola por cada premio y lo que llevas ganado, en bruto y neto tras Hacienda.
+- Muestra el porcentaje del sorteo cantado (sobre las 1.807 bolas de premio) y lo que llevas ganado, en bruto y neto tras Hacienda.
+- Experiencia: splash de entrada (una bola dorada rodeada por un chorro de oro en espiral), una “película” 3D controlada por el scroll que entra en el bombo y lanza etiquetas, y un carrusel 3D con tus décimos que se revela con un círculo.
 - **Ensayo**: reproduce el sorteo de 2025 a cámara rápida para probarlo todo antes del día.
 
 Tus números se guardan solo en el navegador (`localStorage`). Para pasarlos a otro dispositivo usa “Copiar enlace de esta cuenta”.
@@ -30,6 +31,8 @@ Para publicarla, activa GitHub Pages en *Settings → Pages → Deploy from a br
 - `index.html`, `assets/css/styles.css`
 - `assets/js/engine.js`: reglas de premios, impuestos y números en palabras
 - `assets/js/data.js`: lectura de la API y simulación del ensayo
-- `assets/js/bombo.js`: bombo 3D (Three.js)
-- `assets/js/app.js`: interfaz, cuentas y animaciones (GSAP + ScrollTrigger)
+- `assets/js/splash.js`: animación de entrada (canvas 2D)
+- `assets/js/film.js`: bombo 3D y película controlada por el scroll (Three.js)
+- `assets/js/ring.js`: carrusel 3D de décimos con la línea luminosa (Three.js)
+- `assets/js/app.js`: interfaz, cuentas, datos en vivo y coreografía del scroll
 - `data/navidad-2025.json`: resultados de 2025 para el ensayo
