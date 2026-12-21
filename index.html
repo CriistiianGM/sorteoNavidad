@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bombo · Lotería de Navidad 2026</title>
+<meta name="description" content="Apunta tus décimos y participaciones del Sorteo de Navidad del 22 de diciembre de 2026 y comprueba en directo, sin hacer nada, si te ha tocado. Comprobador no oficial.">
+<meta name="theme-color" content="#3a040d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23f1e2c2' stroke='%23d8a640' stroke-width='4'/%3E%3Ctext x='32' y='42' font-size='26' text-anchor='middle' font-family='Georgia' font-style='italic' font-weight='700' fill='%235a0614'%3E26%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<a class="skip" href="#decimos">Ir a mis décimos</a>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top" aria-label="Bombo, inicio">
+    <span class="brand-ball" aria-hidden="true">26</span>
+    <span>Bombo</span>
+  </a>
+  <nav class="links" aria-label="Secciones">
+    <a href="#directo">Directo</a>
+    <a href="#decimos">Mis décimos</a>
+    <a href="#premios">Premios</a>
+  </nav>
+  <span class="pill" id="pill"><i></i><span id="pillText">Conectando…</span></span>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="curtain" aria-hidden="true"></div>
+    <div class="hero-copy">
+      <p class="kicker" id="kicker">Sorteo Extraordinario de Navidad · martes 22 de diciembre de 2026</p>
+      <h1 class="h-hero" id="heroTitle">El Gordo se canta mañana</h1>
+      <p class="lead">Apunta tus décimos y participaciones una sola vez. Cuando empiecen a cantar los niños de San Ildefonso, los comprobamos todos a la vez, bola a bola, sin que tengas que mirar ninguna lista.</p>
+
+      <div class="count" id="countdown" aria-live="polite">
+        <div><b id="cd-d">00</b><span>días</span></div>
+        <div><b id="cd-h">00</b><span>horas</span></div>
+        <div><b id="cd-m">00</b><span>min</span></div>
+        <div><b id="cd-s">00</b><span>seg</span></div>
+      </div>
+      <div class="hero-live" id="heroLive" hidden>
+        <div class="hl-pct"><b id="heroPct">0</b><span>% del sorteo cantado</span></div>
+        <div class="tube" aria-hidden="true"><i id="heroTube"></i></div>
+      </div>
+
+      <div class="cta">
+        <a class="btn gold" href="#decimos">Apuntar mis décimos</a>
+        <button class="btn ghost" id="rehearseBtn" type="button">Ensayar con el sorteo de 2025</button>
+      </div>
+    </div>
+    <div class="stage" id="stage" aria-label="Bombo de la lotería girando">
+      <div class="stage-glow" aria-hidden="true"></div>
+      <div class="stage-fallback" aria-hidden="true"></div>
+      <div class="ball-call" id="ballCall" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- MARQUESINA -->
+  <div class="marquee" aria-hidden="true"><div class="mq-track" id="mq"></div></div>
+
+  <!-- DIRECTO -->
+  <section class="band live" id="directo">
+    <div class="wrap">
+      <div class="live-head">
+        <div>
+          <p class="eyebrow">El directo</p>
+          <h2 class="h2" id="liveTitle">Aún no ha salido ninguna bola</h2>
+          <p class="muted" id="liveSub">El sorteo empieza el 22 de diciembre a las 9:00 (hora peninsular) en el Teatro Real. Esta página se actualiza sola.</p>
+        </div>
+        <div class="big-pct" aria-live="polite"><b id="pct">0</b><span>%</span></div>
+      </div>
+
+      <div class="dots-wrap">
+        <canvas id="dots" aria-label="Mapa de las 1.807 bolas de premio"></canvas>
+        <div class="dots-legend"><span id="dotsCount">0 de 1.807 bolas de premio</span><span id="updated">Sin datos todavía</span></div>
+      </div>
+
+      <div class="majors" id="majors"></div>
+
+      <div class="recent">
+        <h3 class="h3">Últimas bolas cantadas</h3>
+        <ol class="recent-list" id="recent"><li class="empty">Aquí irán apareciendo los números según salgan.</li></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- CANTO -->
+  <section class="chant" id="chant" aria-label="Así se canta el Gordo">
+    <div class="chant-inner">
+      <p class="chant-num" id="chantNum">00.000</p>
+      <p class="chant-words" id="chantWords">cuatrocientos mil euros</p>
+      <p class="chant-note">Cuatrocientos mil euros al décimo. Si es tu número, aquí lo verás primero.</p>
+    </div>
+  </section>
+
+  <!-- MIS DÉCIMOS -->
+  <section class="band paper" id="decimos">
+    <div class="wrap">
+      <div class="paper-head">
+        <div>
+          <p class="eyebrow">Tu cuenta</p>
+          <h2 class="h2">Mis décimos</h2>
+        </div>
+        <div class="accounts" id="accounts" role="tablist" aria-label="Cuentas"></div>
+      </div>
+
+      <div class="dec-grid">
+        <div class="form-col">
+          <form class="add" id="addForm" autocomplete="off">
+            <label class="f-num">
+              <span>Número</span>
+              <input id="fNum" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="00000" required aria-describedby="peek">
+            </label>
+            <label class="f-amt">
+              <span>Juegas</span>
+              <span class="euro"><input id="fAmt" inputmode="decimal" value="20" required><i>€</i></span>
+            </label>
+            <label class="f-lab">
+              <span>De dónde viene <em>(opcional)</em></span>
+              <input id="fLab" maxlength="40" placeholder="Trabajo, bar, familia…">
+            </label>
+            <div class="chips" role="group" aria-label="Importes rápidos">
+              <button type="button" data-amt="5">5 €</button>
+              <button type="button" data-amt="10">10 €</button>
+              <button type="button" data-amt="20">1 décimo</button>
+              <button type="button" data-amt="40">2 décimos</button>
+              <button type="button" data-amt="200">Serie</button>
+            </div>
+            <button class="btn red full" type="submit" id="addBtn">Añadir número</button>
+            <p class="peek" id="peek" aria-live="polite"></p>
+          </form>
+
+          <details class="bulk">
+            <summary>Pegar muchos números de golpe</summary>
+            <p class="muted small">Uno por línea: número e importe. Por ejemplo <code>12345 20</code> o <code>06789 5 Bar Pepe</code>.</p>
+            <textarea id="bulkText" rows="5" placeholder="12345 20&#10;06789 5 Bar Pepe&#10;54321 40 Familia"></textarea>
+            <button class="btn red" type="button" id="bulkBtn">Añadir todos</button>
+          </details>
+
+          <div class="tools">
+            <button class="btn line" type="button" id="shareBtn">Copiar enlace de esta cuenta</button>
+            <button class="btn line" type="button" id="undoBtn" hidden>Deshacer</button>
+          </div>
+        </div>
+
+        <div class="res-col">
+          <div class="total" id="total">
+            <p class="t-label" id="tLabel">Lo que llevas ganado</p>
+            <p class="t-amount" id="tAmount">0 €</p>
+            <p class="t-words" id="tWords">Esperando al sorteo</p>
+            <dl class="t-meta">
+              <div><dt>Jugado</dt><dd id="tPlayed">0 €</dd></div>
+              <div><dt>Premiados</dt><dd id="tHits">0 de 0</dd></div>
+              <div><dt>Neto tras Hacienda</dt><dd id="tNet">0 €</dd></div>
+            </dl>
+          </div>
+          <div class="sort" role="group" aria-label="Ordenar">
+            <button type="button" data-sort="prize" aria-pressed="true">Premiados primero</button>
+            <button type="button" data-sort="num" aria-pressed="false">Por número</button>
+            <button type="button" data-sort="new" aria-pressed="false">Últimos añadidos</button>
+          </div>
+          <ul class="tickets" id="tickets"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PREMIOS -->
+  <section class="band prizes" id="premios">
+    <div class="wrap">
+      <p class="eyebrow">Lo que puede tocar</p>
+      <h2 class="h2">Cuánto paga cada bola por décimo</h2>
+      <p class="muted">Importes por décimo de 20 €, en escala logarítmica: del Gordo al reintegro hay veinte mil veces de diferencia. A la derecha, cuántos números cobran cada premio.</p>
+      <ol class="bars" id="bars"></ol>
+      <p class="muted small">Los premios de más de 40.000 € por décimo pagan un 20 % a Hacienda por lo que pasa de esa cifra. Si juegas una participación, la exención y la retención se reparten en proporción.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <p class="brand"><span class="brand-ball" aria-hidden="true">26</span><span>Bombo</span></p>
+      <p class="muted small">Comprobador no oficial, hecho por aficionados. No tiene relación con Loterías y Apuestas del Estado. Antes de cobrar, comprueba siempre tu décimo en la lista oficial o en tu administración.</p>
+    </div>
+    <div>
+      <p class="small"><strong>De dónde salen los datos.</strong> La lista se lee de una <a href="https://github.com/pclemente/NumerosLoteriaNavidad" rel="noopener">API abierta</a> que recoge los resultados publicados por RTVE y se refresca cada pocos minutos durante el sorteo. Tus números se guardan solo en este navegador.</p>
+    </div>
+  </div>
+</footer>
+
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+<div class="rehearsal-bar" id="rbar" hidden>
+  <span><b>Ensayo 2025</b><span class="rb-long"> a cámara rápida</span></span>
+  <span id="rprog">0 %</span>
+  <button type="button" class="btn line sm" id="rstop">Volver al sorteo de 2026</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
